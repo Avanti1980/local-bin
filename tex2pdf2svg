@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# 用法: ./build.sh <文件名(不含扩展名或含.tex)>
+if [[ $# -ne 1 ]]; then
+    echo "用法: $0 <tex文件名>" >&2
+    exit 1
+fi
+
+# 去掉可能存在的 .tex 后缀，统一用 base 作为基名
+base="${1%.tex}"
+
+if [[ ! -f "${base}.tex" ]]; then
+    echo "错误: 找不到文件 ${base}.tex" >&2
+    exit 1
+fi
+
+# 中间文件列表
+cleanup_files=("${base}.log" "${base}.aux" "${base}.synctex.gz" "${base}.fls" "${base}.fdb_latexmk")
+
+cleanup() {
+    for f in "${cleanup_files[@]}"; do
+        [[ -f "$f" ]] && rm -f -- "$f"
+    done
+}
+# 无论成功失败都清理中间文件
+trap cleanup EXIT
+
+echo ">>> 编译 ${base}.tex"
+xelatex -synctex=1 -interaction=nonstopmode -shell-escape "${base}.tex"
+
+echo ">>> 转换 ${base}.pdf -> ${base}.svg"
+pdf2svg "${base}.pdf" "${base}.svg"
+
+echo ">>> 完成: ${base}.svg"
