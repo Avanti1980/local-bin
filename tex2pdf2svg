@@ -16,7 +16,7 @@ if [[ ! -f "${base}.tex" ]]; then
 fi
 
 # 中间文件列表
-cleanup_files=("${base}.log" "${base}.aux" "${base}.synctex.gz" "${base}.fls" "${base}.fdb_latexmk")
+cleanup_files=("${base}.log" "${base}.aux" "${base}.xdv" "${base}.synctex.gz" "${base}.fls" "${base}.fdb_latexmk")
 
 cleanup() {
     for f in "${cleanup_files[@]}"; do
@@ -29,7 +29,10 @@ trap cleanup EXIT
 echo ">>> 编译 ${base}.tex"
 xelatex -synctex=1 -interaction=nonstopmode -shell-escape "${base}.tex"
 
-echo ">>> 转换 ${base}.pdf -> ${base}.svg"
-pdf2svg "${base}.pdf" "${base}.svg"
+pages=$(pdfinfo "${base}.pdf" | awk '/^Pages:/ {print $2}')
+for ((i = 1; i <= pages; i++)); do
+    echo ">>> 转换 ${base}.pdf -> ${base}-${i}.svg"
+    pdf2svg "${base}.pdf" "${base}-${i}.svg" "$i"
+done
 
-echo ">>> 完成: ${base}.svg"
+echo ">>> 全部完成"
