@@ -2,7 +2,7 @@
 
 set -euo pipefail
 
-VERSION="v261030"
+VERSION="v261220"
 
 if [[ $# -ne 2 ]]; then # 参数校验
     echo "用法: $0 <文件大小> <文件扩展名>"
@@ -15,11 +15,28 @@ FILE_EXT="$2"
 
 FILE_EXT="${FILE_EXT#.}"
 
+GITIGNORE=".gitignore"
+
+# 确保 .gitignore 存在
+if [[ ! -f "$GITIGNORE" ]]; then
+    : >"$GITIGNORE"
+fi
+
 echo "正在搜索当前目录下大于${SIZE_LIMIT}的${FILE_EXT}文件 ..."
 
 find . -type f -name "*.${FILE_EXT}" -size "+${SIZE_LIMIT}" -print0 | while IFS= read -r -d '' file; do
 
     echo "找到文件: $file"
+
+    # 去掉 find 输出中的前缀 "."
+    entry="${file#.}"
+
+    if grep -Fxq -- "$entry" "$GITIGNORE"; then
+        echo "已存在于 ${GITIGNORE}: $entry"
+    else
+        printf '%s\n' "$entry" >>"$GITIGNORE"
+        echo "已添加到 ${GITIGNORE}: $entry"
+    fi
 
 done
 
